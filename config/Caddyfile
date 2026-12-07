@@ -1,0 +1,45 @@
+{
+    frankenphp
+    order php_server before file_server
+}
+
+:8000 {
+    root * /app/public
+
+    try_files {path} {path}/ /index.php?{query}
+    php_server
+    file_server
+
+    @forbidden {
+        path /.env*
+        path /config/*
+        path /storage/*
+        path /bootstrap/*
+        path /vendor/*
+        path /composer.*
+        path /artisan
+        path /database/*
+        path /resources/*
+        path /routes/*
+        path /tests/*
+        path /app/*
+        not path /public/*
+    }
+
+    handle @forbidden {
+        respond 403
+    }
+
+    header {
+        -Server
+        X-Frame-Options "SAMEORIGIN"
+        X-Content-Type-Options "nosniff"
+        X-XSS-Protection "1; mode=block"
+    }
+
+    encode zstd gzip
+
+    log {
+        output discard
+    }
+}

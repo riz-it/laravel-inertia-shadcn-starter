@@ -1,0 +1,12 @@
+services:
+  app:
+    container_name: starter
+    build:
+      context: .
+      args:
+        VITE_APP_NAME: ${APP_NAME:-Starter}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    env_file:
+      - .env
+    restart: unless-stopped

@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Activity, Palette, ShieldCheck, Users } from 'lucide-react';
+import { money } from '@/components/boutique-sales';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -44,21 +45,54 @@ const starterFeatures = [
     },
 ];
 
-export default function Dashboard() {
+export default function Dashboard({
+    today,
+    stock,
+}: {
+    today: { revenue: number; sales: number } | null;
+    stock: { variants: number; lowStock: number } | null;
+}) {
+    const metrics = [
+        ...(today
+            ? [
+                  { label: 'Omzet hari ini', value: money(today.revenue) },
+                  { label: 'Transaksi hari ini', value: today.sales },
+              ]
+            : []),
+        ...(stock
+            ? [
+                  { label: 'SKU aktif', value: stock.variants },
+                  { label: 'SKU dengan stok ≤ 5', value: stock.lowStock },
+              ]
+            : []),
+    ];
+
     return (
         <>
             <Head title="Dashboard" />
             <div className="flex flex-col gap-6 p-4">
                 <div>
-                    <p className="text-sm font-medium text-primary">Starter</p>
+                    {metrics.length === 0 && (
+                        <p className="text-sm font-medium text-primary">
+                            Starter
+                        </p>
+                    )}
                     <h1 className="font-heading text-2xl font-semibold tracking-tight">
                         Dashboard
                     </h1>
-                    <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                        Fondasi aplikasi sudah siap. Mulai pengembangan fitur
-                        bisnis dari struktur Office dan Site yang tersedia.
-                    </p>
                 </div>
+                {metrics.length > 0 && (
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                        {metrics.map(({ label, value }) => (
+                            <Card key={label}>
+                                <CardHeader>
+                                    <CardDescription>{label}</CardDescription>
+                                    <CardTitle>{value}</CardTitle>
+                                </CardHeader>
+                            </Card>
+                        ))}
+                    </div>
+                )}
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     {starterFeatures.map(
                         ({ title, description, href, icon: Icon }) => (

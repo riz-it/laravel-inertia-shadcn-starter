@@ -20,6 +20,7 @@ const LOG_TYPES = [
     'role',
     'permission',
     'settings',
+    'sales',
     'rpl-regulation',
     'rpl-information',
     'rpl-application-requirement',

@@ -27,6 +27,15 @@ final class RoleSeeder extends Seeder
             'users.assign-roles',
             'permissions.view',
             'activity-logs.view',
+            'inventory.view',
+            'inventory.create',
+            'inventory.update',
+            'inventory.delete',
+            'inventory.restore',
+            'sales.create',
+            'sales.void',
+            'sales-reports.view',
+            'shop-profile.update',
         ])->get());
     }
 }

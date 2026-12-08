@@ -3,11 +3,14 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Office\ActivityLogController;
 use App\Http\Controllers\Office\DashboardController;
+use App\Http\Controllers\Office\InventoryController;
 use App\Http\Controllers\Office\PermissionController;
 use App\Http\Controllers\Office\RoleController;
+use App\Http\Controllers\Office\SalesController;
 use App\Http\Controllers\Office\Settings\AppearanceController;
 use App\Http\Controllers\Office\Settings\ProfileController;
 use App\Http\Controllers\Office\Settings\ThemeController;
+use App\Http\Controllers\Office\ShopController;
 use App\Http\Controllers\Office\UserController;
 use App\Http\Controllers\Site\HomeController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +26,22 @@ Route::post('logout', [AuthController::class, 'destroy'])->middleware('auth')->n
 
 Route::prefix('office')->name('office.')->middleware(['auth', 'active-user'])->group(function (): void {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('inventory', [InventoryController::class, 'index'])->can('inventory.view')->name('inventory.index');
+    Route::post('inventory', [InventoryController::class, 'store'])->can('inventory.create')->name('inventory.store');
+    Route::patch('inventory/{variant}', [InventoryController::class, 'update'])->can('update', 'variant')->name('inventory.update');
+    Route::delete('inventory/{variant}', [InventoryController::class, 'destroy'])->can('delete', 'variant')->name('inventory.destroy');
+    Route::patch('inventory/{variant}/restore', [InventoryController::class, 'restore'])->can('restore', 'variant')->withTrashed()->name('inventory.restore');
+    Route::delete('inventory/{variant}/force', [InventoryController::class, 'forceDelete'])->can('forceDelete', 'variant')->withTrashed()->name('inventory.force-delete');
+
+    Route::get('cashier', [SalesController::class, 'create'])->can('sales.create')->name('sales.create');
+    Route::post('sales', [SalesController::class, 'store'])->can('sales.create')->name('sales.store');
+    Route::get('sales/{sale}', [SalesController::class, 'show'])->can('view', 'sale')->name('sales.show');
+    Route::patch('sales/{sale}/void', [SalesController::class, 'void'])->can('void', 'sale')->name('sales.void');
+    Route::get('sales-report', [SalesController::class, 'report'])->can('sales-reports.view')->name('sales.report');
+
+    Route::get('shop-profile', [ShopController::class, 'edit'])->can('shop-profile.update')->name('shop-profile.edit');
+    Route::patch('shop-profile', [ShopController::class, 'update'])->can('shop-profile.update')->name('shop-profile.update');
+
     Route::get('roles', [RoleController::class, 'index'])->middleware('permission:roles.view')->name('roles.index');
     Route::get('roles/create', [RoleController::class, 'create'])->middleware('permission:roles.create')->name('roles.create');
     Route::post('roles', [RoleController::class, 'store'])->middleware('permission:roles.create')->name('roles.store');

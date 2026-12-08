@@ -18,6 +18,10 @@ final class PermissionSeeder extends Seeder
         'users' => ['view', 'create', 'update', 'delete', 'restore', 'force-delete', 'assign-roles'],
         'permissions' => ['view', 'assign'],
         'activity-logs' => ['view'],
+        'inventory' => ['view', 'create', 'update', 'delete', 'restore', 'force-delete'],
+        'sales' => ['create', 'void'],
+        'sales-reports' => ['view'],
+        'shop-profile' => ['update'],
         'settings' => ['update-theme'],
     ];
 

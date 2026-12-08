@@ -1,0 +1,140 @@
+<?php
+
+use App\Models\ProductVariant;
+use App\Models\Sale;
+use App\Models\User;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    $this->withoutVite();
+    $this->seed([PermissionSeeder::class, RoleSeeder::class]);
+});
+
+test('office pos is guarded and a cashier cannot access management or reports', function (): void {
+    foreach (['inventory.index', 'sales.create', 'sales.report', 'shop-profile.edit'] as $screen) {
+        $this->get(route('office.'.$screen))->assertRedirect(route('login'));
+    }
+
+    $cashier = User::factory()->create();
+
+    foreach (['inventory.index', 'sales.create', 'sales.report', 'shop-profile.edit'] as $screen) {
+        $this->actingAs($cashier)->get(route('office.'.$screen))->assertForbidden();
+    }
+
+    $cashier->givePermissionTo('sales.create');
+    $this->get(route('office.sales.create'))->assertInertia(fn (Assert $page) => $page->component('office/sales/create'));
+    $this->get(route('office.sales.report'))->assertForbidden();
+    $this->patch(route('office.shop-profile.update'), ['name' => 'Unauthorized'])->assertForbidden();
+});
+
+test('stock tracks each sku and supports adjustments, archive and restore', function (): void {
+    $admin = User::factory()->create()->assignRole('admin');
+    $details = ['sku' => 'BLUS-M', 'name' => 'Blus Linen', 'size' => 'M', 'color' => 'Putih', 'price' => 150000, 'stock_delta' => 8];
+    $this->actingAs($admin)->post(route('office.inventory.store'), [])->assertSessionHasErrors(['sku', 'name', 'size', 'price', 'stock_delta']);
+    $this->post(route('office.inventory.store'), $details)->assertSessionHasNoErrors();
+    $variant = ProductVariant::query()->firstOrFail();
+    $this->patch(route('office.inventory.update', $variant), [...$details, 'stock_delta' => -2])->assertSessionHasNoErrors();
+    $this->patch(route('office.inventory.update', $variant), [...$details, 'stock_delta' => -7])->assertSessionHasErrors('stock_delta');
+    expect($variant->refresh()->stock)->toBe(6);
+    $this->delete(route('office.inventory.destroy', $variant))->assertRedirect();
+    $this->assertSoftDeleted($variant);
+    $this->get(route('office.inventory.index', ['archived' => 'yes', 'search' => 'blus']))
+        ->assertInertia(fn (Assert $page) => $page->where('variants.total', 1));
+    $this->patch(route('office.inventory.restore', $variant))->assertRedirect();
+    expect($variant->refresh()->trashed())->toBeFalse();
+    $this->delete(route('office.inventory.destroy', $variant))->assertRedirect();
+    $this->delete(route('office.inventory.force-delete', $variant))->assertForbidden();
+    $superAdmin = User::factory()->create()->assignRole('super-admin');
+    $this->actingAs($superAdmin)->delete(route('office.inventory.force-delete', $variant))->assertSessionHasNoErrors();
+    $this->assertModelMissing($variant);
+});
+
+test('checkout snapshots variant values and receipt, is idempotent, and void restores stock', function (): void {
+    $admin = User::factory()->create()->assignRole('admin');
+    $this->actingAs($admin)->patch(route('office.shop-profile.update'), [
+        'name' => 'Butik & Co', 'address' => 'Jl. Melati', 'phone' => '0211234',
+        'template' => '<strong>{{nama_perusahaan}}</strong><p>{{daftar_barang}}</p><p>{{total}} / {{kembalian}}</p>',
+    ])->assertSessionHasNoErrors();
+
+    $small = ProductVariant::query()->create(['sku' => 'D-S', 'name' => '<Dress>', 'size' => 'S', 'stock' => 5, 'price' => 100000]);
+    $medium = ProductVariant::query()->create(['sku' => 'D-M', 'name' => 'Dress', 'size' => 'M', 'stock' => 2, 'price' => 110000]);
+    $checkout = [
+        'checkout_key' => (string) Str::uuid(), 'customer' => 'Nina', 'phone' => '0812-3456-7890',
+        'payment_method' => 'cash', 'paid' => 350000,
+        'items' => [
+            ['id' => $small->id, 'quantity' => 2, 'price' => 100000],
+            ['id' => $medium->id, 'quantity' => 1, 'price' => 110000],
+        ],
+    ];
+
+    $this->post(route('office.sales.store'), [...$checkout, 'paid' => 100])->assertSessionHasErrors('paid');
+    $this->post(route('office.sales.store'), $checkout)->assertSessionHasNoErrors();
+    $sale = Sale::query()->sole();
+    $this->post(route('office.sales.store'), $checkout)->assertRedirect(route('office.sales.show', $sale));
+    expect($sale->total)->toBe(310000)->and($sale->lines()->count())->toBe(2)
+        ->and($sale->receipt_html)->toContain('Butik &amp; Co', '&lt;Dress&gt;', 'Rp40.000')
+        ->and($sale->receipt_text)->toContain('Butik & Co', 'D-S', 'D-M')
+        ->and($small->refresh()->stock)->toBe(3)->and($medium->refresh()->stock)->toBe(1);
+
+    $this->get(route('office.sales.show', $sale))->assertInertia(
+        fn (Assert $page) => $page->where('whatsapp', 'https://wa.me/6281234567890?text='.rawurlencode($sale->receipt_text)),
+    );
+    $this->get(route('office.dashboard'))->assertInertia(fn (Assert $page) => $page->where('today.revenue', 310000)->where('stock.variants', 2));
+    $date = $sale->created_at->toDateString();
+    $this->get(route('office.sales.report', ['method' => 'cash', 'from' => $date, 'to' => $date]))
+        ->assertInertia(fn (Assert $page) => $page->where('summary.revenue', 310000)->where('sales.total', 1));
+    $this->get(route('office.sales.report', ['method' => 'qris']))
+        ->assertInertia(fn (Assert $page) => $page->where('summary.revenue', 0)->where('sales.total', 0));
+
+    $this->patch(route('office.shop-profile.update'), ['name' => 'Nama Baru', 'template' => '<p>{{total}}</p>'])->assertSessionHasNoErrors();
+    expect($sale->refresh()->receipt_html)->toContain('Butik &amp; Co');
+
+    $anotherCashier = User::factory()->create()->givePermissionTo('sales.create');
+    $this->actingAs($anotherCashier)->get(route('office.sales.show', $sale))->assertForbidden();
+    $this->patch(route('office.sales.void', $sale))->assertForbidden();
+
+    $this->actingAs($admin)->delete(route('office.inventory.destroy', $small))->assertRedirect();
+    $this->patch(route('office.sales.void', $sale))->assertRedirect();
+    $this->patch(route('office.sales.void', $sale))->assertRedirect();
+    expect($small->refresh()->stock)->toBe(5)->and($medium->refresh()->stock)->toBe(2);
+    $superAdmin = User::factory()->create()->assignRole('super-admin');
+    $this->actingAs($superAdmin)->delete(route('office.inventory.force-delete', $small))->assertSessionHasErrors('variant');
+    $this->assertSoftDeleted($small);
+    $this->get(route('office.sales.report'))->assertInertia(fn (Assert $page) => $page->where('summary.revenue', 0)->where('sales.total', 1));
+});
+
+test('checkout rejects stale prices and insufficient stock and records noncash payments at total', function (): void {
+    $cashier = User::factory()->create()->givePermissionTo('sales.create');
+    $variant = ProductVariant::query()->create(['sku' => 'H-L', 'name' => 'Hijab', 'size' => 'L', 'stock' => 2, 'price' => 75000]);
+    $base = ['checkout_key' => (string) Str::uuid(), 'payment_method' => 'qris'];
+    $this->actingAs($cashier)->post(route('office.sales.store'), [
+        ...$base, 'items' => [['id' => $variant->id, 'price' => 75000, 'quantity' => 3]],
+    ])->assertSessionHasErrors('items');
+    $this->post(route('office.sales.store'), [
+        ...$base, 'items' => [['id' => $variant->id, 'price' => 70000, 'quantity' => 1]],
+    ])->assertSessionHasErrors('items');
+    $this->assertDatabaseCount('sales', 0);
+    expect($variant->refresh()->stock)->toBe(2);
+
+    $this->post(route('office.sales.store'), [
+        ...$base, 'items' => [['id' => $variant->id, 'price' => 75000, 'quantity' => 2]],
+    ])->assertSessionHasNoErrors();
+    $sale = Sale::query()->sole();
+    expect($sale->paid)->toBe(150000)->and($sale->payment_method)->toBe('qris')->and($variant->refresh()->stock)->toBe(0);
+    $this->get(route('office.sales.show', $sale))->assertOk();
+});
+
+test('receipt templates reject HTML attributes and unknown variables', function (): void {
+    $admin = User::factory()->create()->assignRole('super-admin');
+    $this->actingAs($admin)->patch(route('office.shop-profile.update'), ['name' => 'Butik', 'template' => '<p style="color:red">{{total}}</p>'])
+        ->assertSessionHasErrors('template');
+    $this->patch(route('office.shop-profile.update'), ['name' => 'Butik', 'template' => '<p>{{unknown}}</p>'])
+        ->assertSessionHasErrors('template');
+    $this->assertDatabaseCount('shop_settings', 0);
+});

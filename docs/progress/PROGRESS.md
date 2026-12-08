@@ -1,5 +1,26 @@
 # Project Progress Log
 
+## 2026-12-08 — Migrasi untuk instalasi baru
+
+- Status: Selesai
+- Ringkasan: Menghapus jalur rename karena proyek belum berjalan. Skema butik dibuat oleh empat migrasi, masing-masing untuk satu tabel.
+- File utama: Migrasi `2035_01_01_000003` hingga `000006`, `BoutiqueSalesTest.php`, dan panduan POS butik.
+- Verifikasi: 48 tes PHP, Pint, dan PHPStan level 10 lulus.
+
+## 2026-12-08 — Penamaan fitur butik dan pemisahan migrasi
+
+- Status: Selesai
+- Ringkasan: Stok, kasir, laporan, dan profil perusahaan memakai URL langsung di Office. Empat migrasi membuat masing-masing tabel dan menangani penggantian nama dari skema gabungan sebelumnya.
+- File utama: `src/routes/web.php`, migration `2035_01_01_000004` hingga `000008`, dan `BoutiqueSalesTest.php`.
+- Verifikasi: Tes upgrade SQLite mencakup data penjualan, stok, pengaturan, izin, dan referensi log aktivitas.
+
+## 2026-12-08 — POS butik
+
+- Status: Selesai
+- Ringkasan: Menambahkan stok per SKU dan ukuran, kasir multi-barang, pilihan pembayaran, nota HTML dan WhatsApp, profil perusahaan, dashboard, serta laporan penjualan di Office.
+- File utama: Migrasi POS, controller dan layanan POS, kebijakan akses, seeder izin, halaman Office POS, serta pengujian `PosManagementTest.php`.
+- Verifikasi: 48 tes PHP, 33 tes Node, Pint, PHPStan level 10, ESLint, TypeScript, dan build Vite lulus. Pengiriman di WhatsApp dan PostgreSQL produksi belum diuji.
+
 ## 2026-12-07 — Deployment environment examples
 
 - Status: ✅ Done

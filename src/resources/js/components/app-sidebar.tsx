@@ -1,5 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LayoutGrid, Settings } from 'lucide-react';
+import {
+    ChartNoAxesCombined,
+    LayoutGrid,
+    Package,
+    Settings,
+    ShoppingCart,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -14,9 +20,13 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes/office';
 import { index as activityLogsIndex } from '@/routes/office/activity-logs';
+import { index as inventoryIndex } from '@/routes/office/inventory';
 import { index as permissionsIndex } from '@/routes/office/permissions';
 import { index as rolesIndex } from '@/routes/office/roles';
+import { report } from '@/routes/office/sales';
+import { create as cashierCreate } from '@/routes/office/sales';
 import { edit as settingsAppearanceEdit } from '@/routes/office/settings/appearance';
+import { edit as shopEdit } from '@/routes/office/shop-profile';
 import { index as usersIndex } from '@/routes/office/users';
 import type { NavItem } from '@/types';
 
@@ -24,6 +34,9 @@ export function AppSidebar() {
     const { permissions } = usePage().props;
     const settingsNavItems: NavItem[] = [
         { title: 'Appearance', href: settingsAppearanceEdit.url() },
+        ...(permissions.includes('shop-profile.update')
+            ? [{ title: 'Profil Perusahaan & Nota', href: shopEdit.url() }]
+            : []),
         ...(permissions.includes('activity-logs.view')
             ? [{ title: 'Activity Log', href: activityLogsIndex.url() }]
             : []),
@@ -39,6 +52,33 @@ export function AppSidebar() {
     ];
     const mainNavItems: NavItem[] = [
         { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+        ...(permissions.includes('sales.create')
+            ? [
+                  {
+                      title: 'Kasir',
+                      href: cashierCreate.url(),
+                      icon: ShoppingCart,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('inventory.view')
+            ? [
+                  {
+                      title: 'Stok Barang',
+                      href: inventoryIndex.url(),
+                      icon: Package,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('sales-reports.view')
+            ? [
+                  {
+                      title: 'Laporan Penjualan',
+                      href: report.url(),
+                      icon: ChartNoAxesCombined,
+                  },
+              ]
+            : []),
         {
             title: 'Settings',
             href: settingsNavItems[0].href,

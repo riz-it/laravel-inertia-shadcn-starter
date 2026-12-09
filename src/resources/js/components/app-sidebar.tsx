@@ -5,6 +5,7 @@ import {
     Package,
     Settings,
     ShoppingCart,
+    Wallet,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -20,6 +21,8 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes/office';
 import { index as activityLogsIndex } from '@/routes/office/activity-logs';
+import { index as expensesIndex } from '@/routes/office/expenses';
+import { index as financialReportIndex } from '@/routes/office/financial-report';
 import { index as inventoryIndex } from '@/routes/office/inventory';
 import { index as permissionsIndex } from '@/routes/office/permissions';
 import { index as rolesIndex } from '@/routes/office/roles';
@@ -70,6 +73,15 @@ export function AppSidebar() {
                   },
               ]
             : []),
+        ...(permissions.includes('expenses.view')
+            ? [
+                  {
+                      title: 'Pengeluaran',
+                      href: expensesIndex.url(),
+                      icon: Wallet,
+                  },
+              ]
+            : []),
         ...(permissions.includes('sales-reports.view')
             ? [
                   {
@@ -85,6 +97,15 @@ export function AppSidebar() {
             icon: Settings,
             items: settingsNavItems,
         },
+        ...(permissions.includes('financial-reports.view')
+            ? [
+                  {
+                      title: 'Laporan Keuangan',
+                      href: financialReportIndex.url(),
+                      icon: ChartNoAxesCombined,
+                  },
+              ]
+            : []),
     ];
 
     return (

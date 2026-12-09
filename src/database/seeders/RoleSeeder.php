@@ -35,6 +35,12 @@ final class RoleSeeder extends Seeder
             'sales.create',
             'sales.void',
             'sales-reports.view',
+            'expenses.view',
+            'expenses.create',
+            'expenses.update',
+            'expenses.delete',
+            'expenses.restore',
+            'financial-reports.view',
             'shop-profile.update',
         ])->get());
     }

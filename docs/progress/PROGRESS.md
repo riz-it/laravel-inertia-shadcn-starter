@@ -1,5 +1,12 @@
 # Project Progress Log
 
+## 2026-12-09 — Pengeluaran dan laporan keuangan butik
+
+- Status selesai.
+- Office kini dapat mencatat dan mengarsipkan pengeluaran serta mencetak ringkasan atau rincian penerimaan dan pengeluaran yang difilter.
+- File utama mencakup migrasi `create_expenses_table`, `ExpenseService`, `FinancialReportService`, halaman Office keuangan, seeder izin, dan `FinancialReportTest.php`.
+- Verifikasi mencakup 51 tes PHP dengan SQLite, 33 tes Node, Pint, PHPStan level 10, ESLint, TypeScript, dan build Vite. Selisih dihitung dari penerimaan penjualan dan pengeluaran operasional. Harga pokok penjualan berada di luar cakupan.
+
 ## 2026-12-08 — Migrasi untuk instalasi baru
 
 - Status: Selesai

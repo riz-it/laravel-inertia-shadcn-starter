@@ -3,6 +3,8 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Office\ActivityLogController;
 use App\Http\Controllers\Office\DashboardController;
+use App\Http\Controllers\Office\ExpenseController;
+use App\Http\Controllers\Office\FinancialReportController;
 use App\Http\Controllers\Office\InventoryController;
 use App\Http\Controllers\Office\PermissionController;
 use App\Http\Controllers\Office\RoleController;
@@ -38,6 +40,17 @@ Route::prefix('office')->name('office.')->middleware(['auth', 'active-user'])->g
     Route::get('sales/{sale}', [SalesController::class, 'show'])->can('view', 'sale')->name('sales.show');
     Route::patch('sales/{sale}/void', [SalesController::class, 'void'])->can('void', 'sale')->name('sales.void');
     Route::get('sales-report', [SalesController::class, 'report'])->can('sales-reports.view')->name('sales.report');
+
+    Route::get('expenses', [ExpenseController::class, 'index'])->can('expenses.view')->name('expenses.index');
+    Route::post('expenses', [ExpenseController::class, 'store'])->can('expenses.create')->name('expenses.store');
+    Route::patch('expenses/{expense}', [ExpenseController::class, 'update'])->can('update', 'expense')->name('expenses.update');
+    Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy'])->can('delete', 'expense')->name('expenses.destroy');
+    Route::patch('expenses/{expense}/restore', [ExpenseController::class, 'restore'])->can('restore', 'expense')->withTrashed()->name('expenses.restore');
+    Route::delete('expenses/{expense}/force', [ExpenseController::class, 'forceDelete'])->can('forceDelete', 'expense')->withTrashed()->name('expenses.force-delete');
+
+    Route::get('financial-report', [FinancialReportController::class, 'index'])->can('financial-reports.view')->name('financial-report.index');
+    Route::get('financial-report/print/{mode}', [FinancialReportController::class, 'print'])->whereIn('mode', ['summary', 'detail'])
+        ->can('financial-reports.view')->name('financial-report.print');
 
     Route::get('shop-profile', [ShopController::class, 'edit'])->can('shop-profile.update')->name('shop-profile.edit');
     Route::patch('shop-profile', [ShopController::class, 'update'])->can('shop-profile.update')->name('shop-profile.update');

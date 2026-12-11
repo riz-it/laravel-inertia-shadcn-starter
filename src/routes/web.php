@@ -38,6 +38,7 @@ Route::prefix('office')->name('office.')->middleware(['auth', 'active-user'])->g
     Route::delete('inventory/{variant}/force', [InventoryController::class, 'forceDelete'])->can('forceDelete', 'variant')->withTrashed()->name('inventory.force-delete');
 
     Route::get('cashier', [SalesController::class, 'create'])->can('sales.create')->name('sales.create');
+    Route::get('cashier/customers', [SalesController::class, 'customers'])->can('sales.create')->name('sales.customers');
     Route::post('sales', [SalesController::class, 'store'])->can('sales.create')->name('sales.store');
     Route::get('sales/{sale}', [SalesController::class, 'show'])->can('view', 'sale')->name('sales.show');
     Route::patch('sales/{sale}/void', [SalesController::class, 'void'])->can('void', 'sale')->name('sales.void');

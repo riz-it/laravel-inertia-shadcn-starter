@@ -1,5 +1,11 @@
 # Project Progress Log
 
+## 2026-12-11 — Autocomplete pelanggan kasir
+
+- Kasir dapat mencari nama atau nomor WhatsApp dari transaksi selesai dan memilih saran untuk mengisi kedua kolom. Data pelanggan baru tersedia setelah transaksi berhasil.
+- Implementasi mencakup `CashierCustomerFields`, `CustomerLookupRequest`, `SalesCatalogService`, dan rute dengan izin `sales.create`. Pencarian menggunakan riwayat penjualan.
+- Sebanyak 53 tes PHP, Pint, PHPStan level 10, TypeScript, ESLint untuk file terkait, dan build Vite lulus.
+
 ## 2026-12-11 — Foto SKU butik
 
 - Foto dapat ditambah dan dihapus dari Stok Barang. Setiap SKU mendukung hingga lima foto privat dalam format JPG, PNG, atau WebP, maksimal 1 MB per foto.

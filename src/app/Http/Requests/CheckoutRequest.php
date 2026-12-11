@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Sale;
+use App\Support\WhatsappNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\In;
@@ -39,9 +40,7 @@ final class CheckoutRequest extends FormRequest
             return;
         }
 
-        $phone = preg_replace('/[\s().-]/u', '', $phone) ?? $phone;
-        $phone = str_starts_with($phone, '+') ? substr($phone, 1) : $phone;
-        $this->merge(['phone' => str_starts_with($phone, '0') ? '62'.substr($phone, 1) : $phone]);
+        $this->merge(['phone' => WhatsappNumber::normalize($phone)]);
     }
 
     /**

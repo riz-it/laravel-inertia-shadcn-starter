@@ -185,6 +185,46 @@ test('checkout rejects stale prices and insufficient stock and records noncash p
     $this->get(route('office.sales.show', $sale))->assertOk();
 });
 
+test('cashier can reuse past customer details by name or WhatsApp number', function (): void {
+    $lookup = fn (string $search): string => route('office.sales.customers', ['search' => $search]);
+    $this->get($lookup('Nina'))->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->create())->getJson($lookup('Nina'))->assertForbidden();
+
+    $admin = User::factory()->create()->assignRole('admin');
+    $cashier = User::factory()->create()->givePermissionTo('sales.create');
+    $variant = ProductVariant::query()->create(['sku' => 'CUST-M', 'name' => 'Blus', 'size' => 'M', 'stock' => 6, 'price' => 50000]);
+    $purchase = fn (array $contact): array => [
+        'checkout_key' => (string) Str::uuid(),
+        'payment_method' => 'qris',
+        'items' => [['id' => $variant->id, 'price' => 50000, 'quantity' => 1]],
+        ...$contact,
+    ];
+
+    $this->actingAs($admin);
+    $this->post(route('office.sales.store'), $purchase(['customer' => 'Nina', 'phone' => '0812-3456-7890']))->assertSessionHasNoErrors();
+    $this->post(route('office.sales.store'), $purchase(['customer' => 'Nina Putri', 'phone' => '+62 812 3456 7890']))->assertSessionHasNoErrors();
+    $latest = Sale::query()->latest('id')->firstOrFail();
+    $this->post(route('office.sales.store'), $purchase(['customer' => 'Nina Lain', 'phone' => '081298765432']))->assertSessionHasNoErrors();
+    $this->patch(route('office.sales.void', Sale::query()->latest('id')->firstOrFail()))->assertRedirect();
+    $this->post(route('office.sales.store'), $purchase(['customer' => 'Rani']))->assertSessionHasNoErrors();
+    $this->post(route('office.sales.store'), $purchase(['customer' => 'rani']))->assertSessionHasNoErrors();
+
+    $this->actingAs($cashier);
+    $this->getJson($lookup('N'))->assertUnprocessable()->assertJsonValidationErrors('search');
+    $this->getJson($lookup('%_'))->assertOk()->assertExactJson([]);
+    $this->getJson($lookup('RANI'))->assertOk()->assertJsonCount(1)
+        ->assertJsonPath('0.name', 'rani')->assertJsonPath('0.phone', null);
+
+    foreach (['nina', '0812-3456', '+62 812 3456'] as $search) {
+        $this->getJson($lookup($search))->assertOk()->assertExactJson([
+            ['id' => $latest->id, 'name' => 'Nina Putri', 'phone' => '6281234567890'],
+        ]);
+    }
+
+    $this->post(route('office.sales.store'), $purchase(['customer' => 'Nina Putri', 'phone' => '6281234567890']))->assertSessionHasNoErrors();
+    $this->getJson($lookup('Nina'))->assertOk()->assertJsonCount(1);
+});
+
 test('receipt templates reject HTML attributes and unknown variables', function (): void {
     $admin = User::factory()->create()->assignRole('super-admin');
     $this->actingAs($admin)->patch(route('office.shop-profile.update'), ['name' => 'Butik', 'template' => '<p style="color:red">{{total}}</p>'])

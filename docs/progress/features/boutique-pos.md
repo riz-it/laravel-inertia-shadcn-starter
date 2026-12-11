@@ -14,6 +14,12 @@ Diimplementasikan pada 2026-12-08 di area Office.
 
 URL Office mencakup `/office/inventory`, `/office/cashier`, `/office/sales/{sale}`, `/office/sales-report`, dan `/office/shop-profile`.
 
+## Pelanggan di kasir
+
+Ketik minimal dua karakter pada kolom nama pelanggan atau nomor WhatsApp untuk mencari transaksi selesai. Memilih saran mengisi nama dan nomor sekaligus. Kasir bisa mengisi data pelanggan baru secara manual atau membiarkan kedua kolom kosong. Data pelanggan baru tersedia sebagai saran setelah transaksi tersimpan.
+
+Pencarian memakai izin `sales.create` dan mengembalikan hingga delapan saran. Nomor WhatsApp dinormalisasi seperti saat checkout. Hasil dengan nomor yang sama digabungkan, sedangkan hasil tanpa nomor digabungkan berdasarkan nama. Transaksi yang dibatalkan dikecualikan.
+
 ## Template nota
 
 Variabel profil dan transaksi meliputi `{{nama_perusahaan}}`, `{{alamat_perusahaan}}`, `{{telepon_perusahaan}}`, `{{nomor_nota}}`, `{{tanggal}}`, `{{pelanggan}}`, `{{daftar_barang}}`, `{{total}}`, `{{metode_pembayaran}}`, `{{dibayar}}`, dan `{{kembalian}}`.
@@ -41,3 +47,5 @@ Setiap transaksi menyimpan snapshot SKU, ukuran, warna, harga, dan isi nota. Apl
 - Pengiriman di perangkat WhatsApp dan checkout pada database PostgreSQL produksi belum diuji. Pembayaran nontunai dan pengembalian dana dicatat atau dikonfirmasi kasir di luar POS.
 
 - 2026-12-11 — Tes foto mencakup unggahan ganda, format dan batas jumlah, izin akses, kepemilikan foto per SKU, penggantian, arsip, pemulihan, dan penghapusan permanen. Sebanyak 52 tes PHP, Pint, PHPStan level 10, TypeScript, ESLint untuk file yang diubah, dan build Vite lulus. Migrasi diterapkan pada SQLite lokal.
+
+- 2026-12-11 — Tes autocomplete mencakup akses kasir, pencarian nama dan nomor berformat, pelanggan tanpa nomor, deduplikasi, transaksi batal, dan penggunaan ulang saat checkout. Sebanyak 53 tes PHP, Pint, PHPStan level 10, TypeScript, ESLint untuk file terkait, dan build Vite lulus.

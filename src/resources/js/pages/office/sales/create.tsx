@@ -1,7 +1,13 @@
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Field, money, variantColumns, visitTable } from '@/components/boutique-sales';
+import {
+    Field,
+    money,
+    variantColumns,
+    visitTable,
+} from '@/components/boutique-sales';
 import type { Methods, Page, Variant } from '@/components/boutique-sales';
+import CashierCustomerFields from '@/components/cashier-customer-fields';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableState } from '@/components/data-table/data-table';
 import InputError from '@/components/input-error';
@@ -53,8 +59,8 @@ export default function Cashier({
             );
 
             if (!line) {
-return [...current, { variant, quantity: '1' }];
-}
+                return [...current, { variant, quantity: '1' }];
+            }
 
             return current.map((entry) =>
                 entry === line
@@ -240,42 +246,21 @@ return [...current, { variant, quantity: '1' }];
                                         ),
                                     )}
                                     <InputError message={form.errors.items} />
-                                    <Field
-                                        label="Nama pelanggan (opsional)"
-                                        error={form.errors.customer}
-                                    >
-                                        {(id) => (
-                                            <Input
-                                                id={id}
-                                                value={form.data.customer}
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'customer',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                            />
-                                        )}
-                                    </Field>
-                                    <Field
-                                        label="Nomor WhatsApp (opsional)"
-                                        error={form.errors.phone}
-                                    >
-                                        {(id) => (
-                                            <Input
-                                                id={id}
-                                                type="tel"
-                                                placeholder="0812… atau +62812…"
-                                                value={form.data.phone}
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'phone',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                            />
-                                        )}
-                                    </Field>
+                                    <CashierCustomerFields
+                                        contact={form.data}
+                                        errors={form.errors}
+                                        onChange={({ customer, phone }) => {
+                                            form.setData((data) => ({
+                                                ...data,
+                                                customer,
+                                                phone,
+                                            }));
+                                            form.clearErrors(
+                                                'customer',
+                                                'phone',
+                                            );
+                                        }}
+                                    />
                                     <Field
                                         label="Metode pembayaran"
                                         error={form.errors.payment_method}

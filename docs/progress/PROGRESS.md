@@ -1,5 +1,11 @@
 # Project Progress Log
 
+## 2026-12-11 — Foto SKU butik
+
+- Foto dapat ditambah dan dihapus dari Stok Barang. Setiap SKU mendukung hingga lima foto privat dalam format JPG, PNG, atau WebP, maksimal 1 MB per foto.
+- Implementasi mencakup `StorageService`, `InventoryService`, `SaveVariantRequest`, migrasi `add_photo_paths_to_product_variants_table`, tabel inventaris Office, dan `BoutiqueSalesTest.php`.
+- Migrasi aditif sudah diterapkan ke SQLite lokal. Sebanyak 52 tes PHP, Pint, PHPStan level 10, TypeScript, ESLint untuk file terkait, dan build Vite lulus.
+
 ## 2026-12-09 — Pengeluaran dan laporan keuangan butik
 
 - Status selesai.

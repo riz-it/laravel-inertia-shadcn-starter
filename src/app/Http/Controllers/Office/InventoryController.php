@@ -11,6 +11,7 @@ use App\Services\SalesCatalogService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class InventoryController extends Controller
 {
@@ -22,13 +23,27 @@ final class InventoryController extends Controller
     {
         $filters = $request->filters();
 
-        return Inertia::render('office/inventory/index', ['variants' => $this->read->variants($filters), 'filters' => $filters]);
+        $variants = $this->read->variants($filters)->through(static fn (ProductVariant $variant): array => [
+            ...$variant->toArray(),
+            'photos' => array_map(static fn (string $path): array => [
+                'name' => basename($path),
+                'url' => route('office.inventory.photo', ['variant' => $variant, 'photo' => basename($path)]),
+            ], $variant->photo_paths ?? []),
+        ]);
+
+        return Inertia::render('office/inventory/index', ['variants' => $variants, 'filters' => $filters]);
+    }
+
+    /** Streams a photo associated with the requested SKU. */
+    public function photo(ProductVariant $variant, string $photo): StreamedResponse
+    {
+        return $this->inventory->photo($variant, $photo);
     }
 
     /** Adds a new SKU and its initial stock. */
     public function store(SaveVariantRequest $request): RedirectResponse
     {
-        $this->inventory->save(null, $request->details(), $request->integer('stock_delta'));
+        $this->inventory->save(null, $request->details(), $request->integer('stock_delta'), $request->photos(), $request->removedPhotos());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'SKU ditambahkan.']);
 
@@ -38,7 +53,7 @@ final class InventoryController extends Controller
     /** Updates SKU details and optionally adjusts its stock. */
     public function update(SaveVariantRequest $request, ProductVariant $variant): RedirectResponse
     {
-        $this->inventory->save($variant, $request->details(), $request->integer('stock_delta'));
+        $this->inventory->save($variant, $request->details(), $request->integer('stock_delta'), $request->photos(), $request->removedPhotos());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'SKU diperbarui.']);
 

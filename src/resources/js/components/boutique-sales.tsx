@@ -16,6 +16,7 @@ export type Variant = {
     price: number;
     stock: number;
     deleted_at: string | null;
+    photos?: { name: string; url: string }[];
 };
 
 export type Page<T> = { data: T[]; total: number; last_page: number };

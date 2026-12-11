@@ -6,6 +6,8 @@ use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -53,6 +55,59 @@ test('stock tracks each sku and supports adjustments, archive and restore', func
     $superAdmin = User::factory()->create()->assignRole('super-admin');
     $this->actingAs($superAdmin)->delete(route('office.inventory.force-delete', $variant))->assertSessionHasNoErrors();
     $this->assertModelMissing($variant);
+});
+
+test('inventory manages multiple private photos through the SKU lifecycle', function (): void {
+    Storage::fake('local');
+    $admin = User::factory()->create()->assignRole('super-admin');
+    $details = ['sku' => 'FOTO-M', 'name' => 'Blus', 'size' => 'M', 'price' => 150000, 'stock_delta' => 2];
+    $this->actingAs($admin)->post(route('office.inventory.store'), [
+        ...$details,
+        'photos' => [UploadedFile::fake()->image('front.jpg'), UploadedFile::fake()->image('back.png')],
+    ])->assertSessionHasNoErrors();
+
+    $variant = ProductVariant::query()->firstOrFail();
+    [$front, $back] = $variant->photo_paths;
+    Storage::disk('local')->assertExists([$front, $back]);
+    $photoUrl = route('office.inventory.photo', ['variant' => $variant, 'photo' => basename($front)]);
+    $this->get(route('office.inventory.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('variants.data.0.photos', 2)
+        ->where('variants.data.0.photos.0.url', $photoUrl)
+        ->missing('variants.data.0.photo_paths'));
+    $this->get($photoUrl)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    $this->actingAs(User::factory()->create())->get($photoUrl)->assertForbidden();
+    $this->actingAs($admin);
+    $other = ProductVariant::query()->create(['sku' => 'OTHER', 'name' => 'Other', 'size' => 'L', 'price' => 1000]);
+    $this->get(route('office.inventory.photo', ['variant' => $other, 'photo' => basename($front)]))->assertNotFound();
+
+    $update = route('office.inventory.update', $variant);
+    $this->post($update, [
+        ...$details, '_method' => 'PATCH', 'stock_delta' => 0,
+        'photos' => [UploadedFile::fake()->create('invalid.svg', 1, 'image/svg+xml')],
+    ])->assertSessionHasErrors('photos.0');
+    $this->post($update, [
+        ...$details, '_method' => 'PATCH', 'stock_delta' => 0,
+        'photos' => array_map(fn (int $index) => UploadedFile::fake()->image("photo-{$index}.jpg"), range(1, 4)),
+    ])->assertSessionHasErrors('photos');
+    expect(Storage::disk('local')->allFiles())->toHaveCount(2);
+
+    $this->post($update, [
+        ...$details, '_method' => 'PATCH', 'stock_delta' => 0,
+        'remove_photos' => [basename($front)],
+        'photos' => [UploadedFile::fake()->image('detail.jpg')],
+    ])->assertSessionHasNoErrors();
+    [$retained, $detail] = $variant->refresh()->photo_paths;
+    expect($retained)->toBe($back);
+    Storage::disk('local')->assertMissing($front);
+    $this->get($photoUrl)->assertNotFound();
+
+    $this->delete(route('office.inventory.destroy', $variant))->assertRedirect();
+    Storage::disk('local')->assertExists([$back, $detail]);
+    $this->patch(route('office.inventory.restore', $variant))->assertRedirect();
+    expect($variant->refresh()->photo_paths)->toBe([$back, $detail]);
+    $this->delete(route('office.inventory.destroy', $variant))->assertRedirect();
+    $this->delete(route('office.inventory.force-delete', $variant))->assertSessionHasNoErrors();
+    Storage::disk('local')->assertMissing([$back, $detail]);
 });
 
 test('checkout snapshots variant values and receipt, is idempotent, and void restores stock', function (): void {

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\ProductVariant;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
@@ -29,11 +30,43 @@ final class SaveVariantRequest extends FormRequest
             'size' => ['required', 'string', 'max:40'],
             'color' => ['nullable', 'string', 'max:60'],
             'price' => ['required', 'integer', 'min:1', 'max:1000000000'],
+            'photos' => ['sometimes', 'array', 'list', 'max:5'],
+            'photos.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'image', 'max:1024'],
+            'remove_photos' => ['sometimes', 'array', 'list', 'max:5'],
+            'remove_photos.*' => ['required', 'string', 'max:80'],
             'stock_delta' => ['required', 'integer', $variant instanceof ProductVariant ? 'min:-1000000' : 'min:0', 'max:1000000'],
         ];
     }
 
-    /** @return array{sku:string,name:string,size:string,color:string,price:int} */
+    /**
+     * Returns new uploads that passed validation.
+     *
+     * @return list<UploadedFile>
+     */
+    public function photos(): array
+    {
+        $photos = $this->validated('photos');
+
+        return is_array($photos) ? array_values(array_filter($photos, static fn (mixed $photo): bool => $photo instanceof UploadedFile)) : [];
+    }
+
+    /**
+     * Returns photo filenames requested for removal.
+     *
+     * @return list<string>
+     */
+    public function removedPhotos(): array
+    {
+        $photos = $this->validated('remove_photos');
+
+        return is_array($photos) ? array_values(array_filter($photos, is_string(...))) : [];
+    }
+
+    /**
+     * Returns validated catalog fields with their storage types.
+     *
+     * @return array{sku:string,name:string,size:string,color:string,price:int}
+     */
     public function details(): array
     {
         return [

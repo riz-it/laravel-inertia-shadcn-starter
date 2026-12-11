@@ -53,6 +53,8 @@ export default function Inventory({
         color: '',
         price: '',
         stock_delta: '0',
+        photos: [] as File[],
+        remove_photos: [] as string[],
     });
     const archived = filters.archived === 'yes';
 
@@ -66,6 +68,8 @@ export default function Inventory({
             color: variant?.color ?? '',
             price: variant ? String(variant.price) : '',
             stock_delta: '0',
+            photos: [],
+            remove_photos: [],
         });
         setFormOpen(true);
     }
@@ -77,11 +81,10 @@ export default function Inventory({
             onSuccess: () => setFormOpen(false),
         };
 
-        if (editing) {
-            form.patch(update.url(editing.id), options);
-        } else {
-            form.post(store.url(), options);
-        }
+        form.transform((data) =>
+            editing ? { ...data, _method: 'PATCH' } : data,
+        );
+        form.post(editing ? update.url(editing.id) : store.url(), options);
     }
 
     function applyAction() {
@@ -118,6 +121,31 @@ export default function Inventory({
                 </h1>
                 <DataTable
                     columns={[
+                        {
+                            id: 'photos',
+                            header: 'Foto',
+                            cell: ({ row }) => (
+                                <div className="flex flex-wrap gap-1">
+                                    {row.original.photos?.map(
+                                        (photo, index) => (
+                                            <a
+                                                key={photo.name}
+                                                href={photo.url}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                            >
+                                                <img
+                                                    src={photo.url}
+                                                    alt={`Foto ${index + 1} ${row.original.sku}`}
+                                                    loading="lazy"
+                                                    className="size-10 rounded border object-cover"
+                                                />
+                                            </a>
+                                        ),
+                                    )}
+                                </div>
+                            ),
+                        },
                         ...variantColumns,
                         {
                             id: 'actions',
@@ -202,9 +230,7 @@ export default function Inventory({
                                 {archived ? 'Lihat stok aktif' : 'Lihat arsip'}
                             </Button>
                             {!archived &&
-                                permissions.includes(
-                                    'inventory.create',
-                                ) && (
+                                permissions.includes('inventory.create') && (
                                     <Button onClick={() => open()}>
                                         Tambah SKU
                                     </Button>
@@ -214,7 +240,7 @@ export default function Inventory({
                 />
             </div>
             <Dialog open={formOpen} onOpenChange={setFormOpen}>
-                <DialogContent>
+                <DialogContent className="max-h-[85dvh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>
                             {editing ? 'Edit SKU' : 'Tambah SKU'}
@@ -272,6 +298,108 @@ export default function Inventory({
                                 mengurangi 5 pcs.
                             </p>
                         )}
+                        <Field label="Tambah foto" error={form.errors.photos}>
+                            {(id) => (
+                                <Input
+                                    id={id}
+                                    type="file"
+                                    multiple
+                                    accept="image/jpeg,image/png,image/webp"
+                                    disabled={form.processing}
+                                    onChange={(event) => {
+                                        form.setData('photos', [
+                                            ...form.data.photos,
+                                            ...Array.from(
+                                                event.currentTarget.files ?? [],
+                                            ),
+                                        ]);
+                                        event.currentTarget.value = '';
+                                    }}
+                                />
+                            )}
+                        </Field>
+                        <p className="text-sm text-muted-foreground">
+                            Maksimal 5 foto per SKU. JPG, PNG, atau WebP hingga
+                            1 MB per foto.
+                        </p>
+                        {editing?.photos?.map((photo, index) => {
+                            const removed = form.data.remove_photos.includes(
+                                photo.name,
+                            );
+
+                            return (
+                                <div
+                                    key={photo.name}
+                                    className="flex items-center justify-between gap-2"
+                                >
+                                    <img
+                                        src={photo.url}
+                                        alt={`Foto ${index + 1}`}
+                                        className="size-12 rounded border object-cover"
+                                    />
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={form.processing}
+                                        onClick={() =>
+                                            form.setData(
+                                                'remove_photos',
+                                                removed
+                                                    ? form.data.remove_photos.filter(
+                                                          (name) =>
+                                                              name !==
+                                                              photo.name,
+                                                      )
+                                                    : [
+                                                          ...form.data
+                                                              .remove_photos,
+                                                          photo.name,
+                                                      ],
+                                            )
+                                        }
+                                    >
+                                        {removed ? 'Batal hapus' : 'Hapus foto'}
+                                    </Button>
+                                </div>
+                            );
+                        })}
+                        {form.data.photos.map((photo, index) => (
+                            <div
+                                key={index}
+                                className="flex items-center justify-between gap-2"
+                            >
+                                <span className="truncate text-sm">
+                                    {photo.name}
+                                </span>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={form.processing}
+                                    onClick={() =>
+                                        form.setData(
+                                            'photos',
+                                            form.data.photos.filter(
+                                                (_, position) =>
+                                                    position !== index,
+                                            ),
+                                        )
+                                    }
+                                >
+                                    Batalkan
+                                </Button>
+                            </div>
+                        ))}
+                        {Object.entries(form.errors)
+                            .filter(
+                                ([key]) =>
+                                    key.startsWith('photos.') ||
+                                    key.startsWith('remove_photos'),
+                            )
+                            .map(([key, message]) => (
+                                <InputError key={key} message={message} />
+                            ))}
                         <DialogFooter>
                             <Button disabled={form.processing}>Simpan</Button>
                         </DialogFooter>
@@ -282,8 +410,8 @@ export default function Inventory({
                 open={Boolean(confirmation)}
                 onOpenChange={(isOpen) => {
                     if (!isOpen && !processingAction) {
-setConfirmation(undefined);
-}
+                        setConfirmation(undefined);
+                    }
                 }}
             >
                 <DialogContent>

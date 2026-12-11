@@ -29,6 +29,8 @@ Route::post('logout', [AuthController::class, 'destroy'])->middleware('auth')->n
 Route::prefix('office')->name('office.')->middleware(['auth', 'active-user'])->group(function (): void {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('inventory', [InventoryController::class, 'index'])->can('inventory.view')->name('inventory.index');
+    Route::get('inventory/{variant}/photos/{photo}', [InventoryController::class, 'photo'])
+        ->can('inventory.view')->withTrashed()->name('inventory.photo');
     Route::post('inventory', [InventoryController::class, 'store'])->can('inventory.create')->name('inventory.store');
     Route::patch('inventory/{variant}', [InventoryController::class, 'update'])->can('update', 'variant')->name('inventory.update');
     Route::delete('inventory/{variant}', [InventoryController::class, 'destroy'])->can('delete', 'variant')->name('inventory.destroy');

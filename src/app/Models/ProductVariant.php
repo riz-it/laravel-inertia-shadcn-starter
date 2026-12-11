@@ -16,11 +16,14 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $color
  * @property int $price
  * @property int $stock
+ * @property list<string>|null $photo_paths
  */
-#[Fillable(['sku', 'name', 'size', 'color', 'price', 'stock'])]
+#[Fillable(['sku', 'name', 'size', 'color', 'price', 'stock', 'photo_paths'])]
 final class ProductVariant extends Model
 {
     use LogsActivity, SoftDeletes;
+
+    protected $hidden = ['photo_paths'];
 
     /** Records catalog and stock changes with the acting user. */
     public function getActivitylogOptions(): LogOptions
@@ -28,9 +31,13 @@ final class ProductVariant extends Model
         return LogOptions::defaults()->useLogName('sales')->logFillable()->logOnlyDirty()->dontLogEmptyChanges();
     }
 
-    /** @return array<string, string> */
+    /**
+     * Casts SKU values and the ordered list of stored photo paths.
+     *
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
-        return ['price' => 'integer', 'stock' => 'integer'];
+        return ['price' => 'integer', 'stock' => 'integer', 'photo_paths' => 'array'];
     }
 }

@@ -3,7 +3,7 @@
 ## Alur Office
 
 - **Pengeluaran** di `/office/expenses` mencatat tanggal, keterangan, dan nominal rupiah. Daftarnya mendukung pencarian, filter periode, pengurutan, dan pagination di server. Pengeluaran bisa diedit, diarsipkan, dipulihkan, dan dihapus permanen dengan izin yang sesuai. Perubahan tercatat di Log Aktivitas.
-- **Laporan Keuangan** di `/office/financial-report` menampilkan penerimaan penjualan selesai, pengeluaran aktif, dan selisih keduanya. Gunakan filter tanggal atau pencarian keterangan, lalu pilih **Cetak ringkasan** atau **Cetak rincian**. Rincian cetak mencakup semua hasil filter, termasuk catatan di halaman berikutnya.
+- **Laporan → Laporan Keuangan Perusahaan** di `/office/financial-report` menampilkan penerimaan penjualan selesai, pengeluaran aktif, dan selisih keduanya. Gunakan filter tanggal atau pencarian keterangan, lalu pilih **Cetak ringkasan** atau **Cetak rincian**. Rincian cetak mencakup semua hasil filter, termasuk catatan di halaman berikutnya.
 - Penerimaan menggunakan total transaksi setelah memperhitungkan kembalian. Transaksi batal dan pengeluaran arsip dikecualikan. Harga pokok penjualan (HPP) berada di luar cakupan laporan ini.
 
 ## Data dan izin

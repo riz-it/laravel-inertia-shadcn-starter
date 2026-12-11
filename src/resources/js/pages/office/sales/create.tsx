@@ -130,7 +130,7 @@ export default function Cashier({
                             pageCount={variants.last_page}
                             rowCount={variants.total}
                             initialState={filters}
-                            searchPlaceholder="Cari barang atau SKU..."
+                            searchPlaceholder="Cari nama atau kode barang..."
                             onStateChange={(state) =>
                                 visitTable(create.url(), state)
                             }

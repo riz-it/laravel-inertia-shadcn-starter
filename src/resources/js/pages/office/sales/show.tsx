@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { receiptNumber } from '@/components/boutique-sales';
+import { ReceiptContent } from '@/components/receipt-content';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -77,12 +78,7 @@ export default function Receipt({
                         )}
                     </CardHeader>
                     <CardContent>
-                        <div
-                            className="space-y-2 break-words [&_h2]:text-lg [&_h2]:font-semibold [&_ol]:list-decimal [&_ul]:list-disc"
-                            dangerouslySetInnerHTML={{
-                                __html: sale.receipt_html,
-                            }}
-                        />
+                        <ReceiptContent html={sale.receipt_html} />
                     </CardContent>
                 </Card>
                 {!sale.voided_at && permissions.includes('sales.void') && (
@@ -99,8 +95,8 @@ export default function Receipt({
                 open={confirm}
                 onOpenChange={(open) => {
                     if (!processing) {
-setConfirm(open);
-}
+                        setConfirm(open);
+                    }
                 }}
             >
                 <DialogContent>

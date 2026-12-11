@@ -16,6 +16,8 @@ export type Variant = {
     price: number;
     stock: number;
     deleted_at: string | null;
+    cost_price?: number | null;
+    description?: string | null;
     photos?: { name: string; url: string }[];
 };
 
@@ -64,13 +66,23 @@ export const variantColumns: ColumnDef<Variant>[] = [
     {
         accessorKey: 'sku',
         header: ({ column }) => (
-            <DataTableColumnHeader column={column} title="SKU" />
+            <DataTableColumnHeader column={column} title="Kode Barang" />
         ),
     },
     {
         accessorKey: 'name',
         header: ({ column }) => (
             <DataTableColumnHeader column={column} title="Barang" />
+        ),
+        cell: ({ row }) => (
+            <div className="max-w-xs">
+                <div>{row.original.name}</div>
+                {row.original.description && (
+                    <div className="line-clamp-2 text-xs whitespace-normal text-muted-foreground">
+                        {row.original.description}
+                    </div>
+                )}
+            </div>
         ),
     },
     {

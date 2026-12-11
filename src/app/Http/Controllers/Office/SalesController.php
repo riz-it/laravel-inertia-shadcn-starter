@@ -9,6 +9,7 @@ use App\Http\Requests\SalesTableRequest;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\CheckoutService;
+use App\Services\CustomerService;
 use App\Services\SalesCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -35,9 +36,9 @@ final class SalesController extends Controller
     }
 
     /** Returns customer suggestions to the authorized cashier. */
-    public function customers(CustomerLookupRequest $request): JsonResponse
+    public function customers(CustomerLookupRequest $request, CustomerService $customers): JsonResponse
     {
-        return response()->json($this->read->customers((string) $request->string('search')), headers: [
+        return response()->json($customers->suggestions((string) $request->string('search')), headers: [
             'Cache-Control' => 'private, no-store',
         ]);
     }

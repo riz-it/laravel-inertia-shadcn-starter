@@ -20,7 +20,7 @@ final class InventoryService
     /**
      * Applies stock and photo changes against the latest locked SKU.
      *
-     * @param  array{sku:string,name:string,size:string,color:string,price:int}  $details
+     * @param  array{sku:string,name:string,size:string,color:string,price:int,description?:string|null,cost_price?:int|null}  $details
      * @param  list<UploadedFile>  $photos
      * @param  list<string>  $removedPhotos
      */
@@ -44,7 +44,7 @@ final class InventoryService
                 $kept = array_values(array_diff($existing, $remove));
 
                 if (count($kept) + count($photos) > 5) {
-                    throw ValidationException::withMessages(['photos' => 'Setiap SKU dapat memiliki maksimal 5 foto.']);
+                    throw ValidationException::withMessages(['photos' => 'Setiap barang dapat memiliki maksimal 5 foto.']);
                 }
 
                 foreach ($photos as $photo) {
@@ -102,7 +102,7 @@ final class InventoryService
             $locked = ProductVariant::onlyTrashed()->lockForUpdate()->findOrFail($variant->id);
 
             if (SaleLine::query()->where('product_variant_id', $locked->id)->exists()) {
-                throw ValidationException::withMessages(['variant' => 'SKU memiliki riwayat penjualan dan harus tetap diarsipkan.']);
+                throw ValidationException::withMessages(['variant' => 'Barang memiliki riwayat penjualan dan harus tetap diarsipkan.']);
             }
 
             activity('sales')->performedOn($locked)->withProperties(['sku' => $locked->sku])->log('SKU dihapus permanen');

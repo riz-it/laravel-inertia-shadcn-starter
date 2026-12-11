@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Customer;
 use App\Models\ProductVariant;
 use App\Models\Sale;
 use App\Models\User;
@@ -63,6 +64,8 @@ test('inventory manages multiple private photos through the SKU lifecycle', func
     $details = ['sku' => 'FOTO-M', 'name' => 'Blus', 'size' => 'M', 'price' => 150000, 'stock_delta' => 2];
     $this->actingAs($admin)->post(route('office.inventory.store'), [
         ...$details,
+        'description' => 'Linen dengan kancing depan',
+        'cost_price' => 75000,
         'photos' => [UploadedFile::fake()->image('front.jpg'), UploadedFile::fake()->image('back.png')],
     ])->assertSessionHasNoErrors();
 
@@ -71,9 +74,15 @@ test('inventory manages multiple private photos through the SKU lifecycle', func
     Storage::disk('local')->assertExists([$front, $back]);
     $photoUrl = route('office.inventory.photo', ['variant' => $variant, 'photo' => basename($front)]);
     $this->get(route('office.inventory.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('variants.data.0.cost_price', 75000)
+        ->where('variants.data.0.description', 'Linen dengan kancing depan')
         ->has('variants.data.0.photos', 2)
         ->where('variants.data.0.photos.0.url', $photoUrl)
         ->missing('variants.data.0.photo_paths'));
+    $this->get(route('office.inventory.index', ['search' => 'kancing depan']))
+        ->assertInertia(fn (Assert $page) => $page->where('variants.total', 1));
+    $this->get(route('office.sales.create'))->assertInertia(fn (Assert $page) => $page
+        ->missing('variants.data.0.cost_price'));
     $this->get($photoUrl)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
     $this->actingAs(User::factory()->create())->get($photoUrl)->assertForbidden();
     $this->actingAs($admin);
@@ -81,6 +90,8 @@ test('inventory manages multiple private photos through the SKU lifecycle', func
     $this->get(route('office.inventory.photo', ['variant' => $other, 'photo' => basename($front)]))->assertNotFound();
 
     $update = route('office.inventory.update', $variant);
+    $this->patch($update, [...$details, 'stock_delta' => 0, 'cost_price' => -1])
+        ->assertSessionHasErrors('cost_price');
     $this->post($update, [
         ...$details, '_method' => 'PATCH', 'stock_delta' => 0,
         'photos' => [UploadedFile::fake()->create('invalid.svg', 1, 'image/svg+xml')],
@@ -97,7 +108,10 @@ test('inventory manages multiple private photos through the SKU lifecycle', func
         'photos' => [UploadedFile::fake()->image('detail.jpg')],
     ])->assertSessionHasNoErrors();
     [$retained, $detail] = $variant->refresh()->photo_paths;
-    expect($retained)->toBe($back);
+    expect($retained)->toBe($back)->and($variant->cost_price)->toBe(75000);
+    $this->patch($update, [...$details, 'stock_delta' => 0, 'description' => '', 'cost_price' => ''])
+        ->assertSessionHasNoErrors();
+    expect($variant->refresh()->cost_price)->toBeNull()->and($variant->description)->toBeNull();
     Storage::disk('local')->assertMissing($front);
     $this->get($photoUrl)->assertNotFound();
 
@@ -203,9 +217,10 @@ test('cashier can reuse past customer details by name or WhatsApp number', funct
     $this->actingAs($admin);
     $this->post(route('office.sales.store'), $purchase(['customer' => 'Nina', 'phone' => '0812-3456-7890']))->assertSessionHasNoErrors();
     $this->post(route('office.sales.store'), $purchase(['customer' => 'Nina Putri', 'phone' => '+62 812 3456 7890']))->assertSessionHasNoErrors();
-    $latest = Sale::query()->latest('id')->firstOrFail();
+    $contact = Customer::query()->sole();
+    expect($contact->name)->toBe('Nina');
     $this->post(route('office.sales.store'), $purchase(['customer' => 'Nina Lain', 'phone' => '081298765432']))->assertSessionHasNoErrors();
-    $this->patch(route('office.sales.void', Sale::query()->latest('id')->firstOrFail()))->assertRedirect();
+    Customer::query()->where('name', 'Nina Lain')->firstOrFail()->delete();
     $this->post(route('office.sales.store'), $purchase(['customer' => 'Rani']))->assertSessionHasNoErrors();
     $this->post(route('office.sales.store'), $purchase(['customer' => 'rani']))->assertSessionHasNoErrors();
 
@@ -213,16 +228,42 @@ test('cashier can reuse past customer details by name or WhatsApp number', funct
     $this->getJson($lookup('N'))->assertUnprocessable()->assertJsonValidationErrors('search');
     $this->getJson($lookup('%_'))->assertOk()->assertExactJson([]);
     $this->getJson($lookup('RANI'))->assertOk()->assertJsonCount(1)
-        ->assertJsonPath('0.name', 'rani')->assertJsonPath('0.phone', null);
+        ->assertJsonPath('0.name', 'Rani')->assertJsonPath('0.phone', null);
 
     foreach (['nina', '0812-3456', '+62 812 3456'] as $search) {
         $this->getJson($lookup($search))->assertOk()->assertExactJson([
-            ['id' => $latest->id, 'name' => 'Nina Putri', 'phone' => '6281234567890'],
+            ['id' => $contact->id, 'name' => 'Nina', 'phone' => '6281234567890'],
         ]);
     }
 
     $this->post(route('office.sales.store'), $purchase(['customer' => 'Nina Putri', 'phone' => '6281234567890']))->assertSessionHasNoErrors();
     $this->getJson($lookup('Nina'))->assertOk()->assertJsonCount(1);
+});
+
+test('authorized users can preview an unsaved receipt draft in HTML and WhatsApp text', function (): void {
+    $url = route('office.shop-profile.preview');
+    $draft = [
+        'name' => '<Butik & Co>',
+        'address' => "Jalan Mawar\nLantai 2",
+        'phone' => '08123456789',
+        'template' => '<h2>{{nama_perusahaan}}</h2><p>{{alamat_perusahaan}}<br>{{telepon_perusahaan}}</p><p>{{daftar_barang}}</p><p>{{total}} / {{kembalian}}</p>',
+    ];
+
+    $this->postJson($url, $draft)->assertUnauthorized();
+    $this->actingAs(User::factory()->create()->givePermissionTo('sales.create'))->postJson($url, $draft)->assertForbidden();
+    $this->actingAs(User::factory()->create()->assignRole('admin'));
+    $response = $this->postJson($url, $draft)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+
+    expect($response->json('receipt_html'))->toContain('<h2>&lt;Butik &amp; Co&gt;</h2>', 'Jalan Mawar<br>Lantai 2', 'Blus Linen', 'Rp160.000 / Rp40.000')
+        ->and($response->json('receipt_text'))->toContain('<Butik & Co>', "Jalan Mawar\nLantai 2", '08123456789', 'Hijab Voal');
+
+    $this->postJson($url, [...$draft, 'template' => '<p onclick="alert(1)">Preview</p>'])
+        ->assertUnprocessable()->assertJsonValidationErrors('template');
+    $this->postJson($url, [...$draft, 'template' => '<p>{{unknown}}</p>'])
+        ->assertUnprocessable()->assertJsonValidationErrors('template');
+
+    $this->assertDatabaseCount('shop_settings', 0);
+    $this->assertDatabaseCount('sales', 0);
 });
 
 test('receipt templates reject HTML attributes and unknown variables', function (): void {
@@ -232,4 +273,71 @@ test('receipt templates reject HTML attributes and unknown variables', function 
     $this->patch(route('office.shop-profile.update'), ['name' => 'Butik', 'template' => '<p>{{unknown}}</p>'])
         ->assertSessionHasErrors('template');
     $this->assertDatabaseCount('shop_settings', 0);
+});
+
+test('print and WhatsApp previews validate only the selected draft', function (): void {
+    $this->actingAs(User::factory()->create()->assignRole('admin'));
+    $url = route('office.shop-profile.preview');
+
+    $this->postJson($url, [
+        'name' => 'Butik',
+        'channel' => 'print',
+        'template' => '<h2>{{nama_perusahaan}}</h2>',
+        'whatsapp_template' => '{{invalid}}',
+    ])->assertOk()->assertJsonPath('receipt_html', '<h2>Butik</h2>');
+
+    $this->postJson($url, [
+        'name' => 'Butik',
+        'channel' => 'whatsapp',
+        'template' => '<script>Invalid</script>',
+        'whatsapp_template' => "Halo {{pelanggan}}\n\n*Total:* {{total}}",
+    ])->assertOk()->assertExactJson([
+        'receipt_html' => '',
+        'receipt_text' => "Halo Pelanggan Contoh\n\n*Total:* Rp160.000",
+    ]);
+
+    $this->postJson($url, [
+        'name' => 'Butik', 'channel' => 'whatsapp', 'whatsapp_template' => '{{invalid}}',
+    ])->assertUnprocessable()->assertJsonValidationErrors('whatsapp_template');
+    $this->assertDatabaseCount('shop_settings', 0);
+});
+
+test('separate templates preserve legacy settings and snapshot distinct outputs at checkout', function (): void {
+    $this->actingAs(User::factory()->create()->assignRole('admin'));
+    $edit = route('office.shop-profile.edit');
+    $update = route('office.shop-profile.update');
+    $this->patch($update, ['name' => 'Butik', 'template' => '<p>{{nama_perusahaan}} &amp; Co</p>'])
+        ->assertSessionHasNoErrors();
+    $this->get($edit)->assertInertia(fn (Assert $page) => $page
+        ->where('shop.template', '<p>{{nama_perusahaan}} &amp; Co</p>')
+        ->where('shop.whatsapp_template', '{{nama_perusahaan}} & Co'));
+
+    $settings = [
+        'name' => 'Butik',
+        'template' => '<p>Nota cetak {{nomor_nota}}</p>',
+        'whatsapp_template' => "Halo {{pelanggan}}\n*Total:* {{total}}",
+    ];
+    $this->patch($update, $settings)->assertSessionHasNoErrors();
+    $this->patch($update, [...$settings, 'whatsapp_template' => '{{invalid}}'])
+        ->assertSessionHasErrors('whatsapp_template');
+    $this->get($edit)->assertInertia(fn (Assert $page) => $page
+        ->where('shop.template', $settings['template'])->where('shop.whatsapp_template', $settings['whatsapp_template']));
+
+    $product = ProductVariant::query()->create(['sku' => 'WA-M', 'name' => 'Blus', 'size' => 'M', 'price' => 60000, 'stock' => 1]);
+    $this->post(route('office.sales.store'), [
+        'checkout_key' => (string) Str::uuid(),
+        'customer' => 'Nina',
+        'phone' => '081234567890',
+        'payment_method' => 'qris',
+        'items' => [['id' => $product->id, 'quantity' => 1, 'price' => 60000]],
+    ])->assertSessionHasNoErrors();
+
+    $sale = Sale::query()->sole();
+    expect($sale->receipt_html)->toContain('Nota cetak')->not->toContain('Halo');
+    expect($sale->receipt_text)->toBe("Halo Nina\n*Total:* Rp60.000");
+    $this->get(route('office.sales.show', $sale))->assertInertia(fn (Assert $page) => $page
+        ->where('whatsapp', 'https://wa.me/6281234567890?text='.rawurlencode($sale->receipt_text)));
+
+    $this->patch($update, [...$settings, 'whatsapp_template' => 'Pesan lain'])->assertSessionHasNoErrors();
+    expect($sale->refresh()->receipt_text)->toBe("Halo Nina\n*Total:* Rp60.000");
 });

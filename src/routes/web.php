@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Office\ActivityLogController;
+use App\Http\Controllers\Office\CustomerController;
 use App\Http\Controllers\Office\DashboardController;
 use App\Http\Controllers\Office\ExpenseController;
 use App\Http\Controllers\Office\FinancialReportController;
@@ -37,6 +38,13 @@ Route::prefix('office')->name('office.')->middleware(['auth', 'active-user'])->g
     Route::patch('inventory/{variant}/restore', [InventoryController::class, 'restore'])->can('restore', 'variant')->withTrashed()->name('inventory.restore');
     Route::delete('inventory/{variant}/force', [InventoryController::class, 'forceDelete'])->can('forceDelete', 'variant')->withTrashed()->name('inventory.force-delete');
 
+    Route::get('customers', [CustomerController::class, 'index'])->can('customers.view')->name('customers.index');
+    Route::post('customers', [CustomerController::class, 'store'])->can('customers.create')->name('customers.store');
+    Route::patch('customers/{customer}', [CustomerController::class, 'update'])->can('update', 'customer')->name('customers.update');
+    Route::delete('customers/{customer}', [CustomerController::class, 'destroy'])->can('delete', 'customer')->name('customers.destroy');
+    Route::patch('customers/{customer}/restore', [CustomerController::class, 'restore'])->can('restore', 'customer')->withTrashed()->name('customers.restore');
+    Route::delete('customers/{customer}/force', [CustomerController::class, 'forceDelete'])->can('forceDelete', 'customer')->withTrashed()->name('customers.force-delete');
+
     Route::get('cashier', [SalesController::class, 'create'])->can('sales.create')->name('sales.create');
     Route::get('cashier/customers', [SalesController::class, 'customers'])->can('sales.create')->name('sales.customers');
     Route::post('sales', [SalesController::class, 'store'])->can('sales.create')->name('sales.store');
@@ -56,6 +64,7 @@ Route::prefix('office')->name('office.')->middleware(['auth', 'active-user'])->g
         ->can('financial-reports.view')->name('financial-report.print');
 
     Route::get('shop-profile', [ShopController::class, 'edit'])->can('shop-profile.update')->name('shop-profile.edit');
+    Route::post('shop-profile/preview', [ShopController::class, 'preview'])->can('shop-profile.update')->name('shop-profile.preview');
     Route::patch('shop-profile', [ShopController::class, 'update'])->can('shop-profile.update')->name('shop-profile.update');
 
     Route::get('roles', [RoleController::class, 'index'])->middleware('permission:roles.view')->name('roles.index');

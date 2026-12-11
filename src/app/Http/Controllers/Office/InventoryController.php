@@ -25,6 +25,8 @@ final class InventoryController extends Controller
 
         $variants = $this->read->variants($filters)->through(static fn (ProductVariant $variant): array => [
             ...$variant->toArray(),
+            'description' => $variant->description,
+            'cost_price' => $variant->cost_price,
             'photos' => array_map(static fn (string $path): array => [
                 'name' => basename($path),
                 'url' => route('office.inventory.photo', ['variant' => $variant, 'photo' => basename($path)]),
@@ -45,7 +47,7 @@ final class InventoryController extends Controller
     {
         $this->inventory->save(null, $request->details(), $request->integer('stock_delta'), $request->photos(), $request->removedPhotos());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'SKU ditambahkan.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Barang ditambahkan.']);
 
         return back();
     }
@@ -55,7 +57,7 @@ final class InventoryController extends Controller
     {
         $this->inventory->save($variant, $request->details(), $request->integer('stock_delta'), $request->photos(), $request->removedPhotos());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'SKU diperbarui.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Barang diperbarui.']);
 
         return back();
     }
@@ -65,7 +67,7 @@ final class InventoryController extends Controller
     {
         $this->inventory->archive($variant);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'SKU diarsipkan.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Barang diarsipkan.']);
 
         return back();
     }
@@ -75,7 +77,7 @@ final class InventoryController extends Controller
     {
         $this->inventory->restore($variant);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'SKU dipulihkan.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Barang dipulihkan.']);
 
         return back();
     }
@@ -85,7 +87,7 @@ final class InventoryController extends Controller
     {
         $this->inventory->purge($variant);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'SKU dihapus permanen.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Barang dihapus permanen.']);
 
         return back();
     }

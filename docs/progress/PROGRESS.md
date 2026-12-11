@@ -1,5 +1,37 @@
 # Project Progress Log
 
+## 2026-12-11 — Template Nota Cetak dan WhatsApp terpisah
+
+- Halaman Profil Perusahaan & Nota menyediakan tab Nota Cetak (HTML) dan Nota WhatsApp (teks), masing-masing dengan variabel dan preview draf. Pengaturan lama menyediakan isi awal WhatsApp dari template lama.
+- Perubahan mencakup `ReceiptService`, request dan controller profil, editor dan preview, serta tes snapshot penjualan. Sebanyak 59 tes PHP, Pint, PHPStan level 10, TypeScript, ESLint untuk file terkait, dan build Vite lulus.
+
+## 2026-12-11 — Lebar halaman Profil Perusahaan & Nota
+
+- Form di `shop-profile.tsx` memakai seluruh lebar area konten Office dengan padding standar. TypeScript dan ESLint untuk halaman terkait lulus.
+
+## 2026-12-11 — Preview nota di samping editor
+
+- Tab Desain Nota menampilkan preview otomatis di kanan editor dan daftar variabel di bawah editor. Pada layar kecil, preview berada setelah editor dan variabel.
+- Perubahan ada di `shop-profile.tsx` dan `ReceiptPreview`. Tes endpoint preview, TypeScript, ESLint untuk file terkait, dan build Vite lulus.
+
+## 2026-12-11 — Layout profil perusahaan dan preview nota
+
+- Pengaturan memakai tab Profil Perusahaan dan Desain Nota. Panel variabel menyisipkan placeholder di posisi kursor, sementara modal preview merender draf nota dan teks WhatsApp dengan data contoh.
+- File utama mencakup halaman `shop-profile.tsx`, `ReceiptContent`, endpoint preview terotorisasi, dan renderer bersama di `ReceiptService`.
+- Sebanyak 57 tes PHP, Pint, PHPStan level 10, TypeScript, ESLint untuk file terkait, dan build Vite lulus.
+
+## 2026-12-11 — Form barang dan direktori pelanggan
+
+- Stok Barang memakai label Kode Barang, deskripsi, Harga Modal per unit, dan kartu lampiran foto dengan pratinjau, status, serta tindakan hapus atau batalkan.
+- Office memiliki halaman Pelanggan dengan pencarian, pengurutan, pagination, filter arsip, dan CRUD biodata. Autocomplete Kasir memakai direktori ini. Migrasi mengimpor kontak dari transaksi selesai.
+- File utama mencakup `InventoryForm`, `InventoryPhotos`, `Attachment`, `CustomerController`, `CustomerService`, halaman pelanggan, dua migrasi, dan tes fitur barang serta pelanggan.
+- Migrasi dan izin pelanggan diterapkan ke SQLite lokal. Sebanyak 56 tes PHP, Pint, PHPStan level 10, TypeScript, ESLint untuk file terkait, dan build Vite lulus.
+
+## 2026-12-11 — Submenu Laporan Office
+
+- Sidebar mengelompokkan Laporan Penjualan dan Laporan Keuangan Perusahaan di bawah Laporan. Setiap tautan mengikuti izin aksesnya.
+- Perubahan ada di `app-sidebar.tsx`. TypeScript, ESLint untuk sidebar, dan build Vite lulus.
+
 ## 2026-12-11 — Autocomplete pelanggan kasir
 
 - Kasir dapat mencari nama atau nomor WhatsApp dari transaksi selesai dan memilih saran untuk mengisi kedua kolom. Data pelanggan baru tersedia setelah transaksi berhasil.

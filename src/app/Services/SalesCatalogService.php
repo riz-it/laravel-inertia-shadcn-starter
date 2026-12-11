@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\ProductVariant;
 use App\Models\Sale;
-use App\Support\WhatsappNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Date;
@@ -29,11 +28,15 @@ final class SalesCatalogService
 
         if ($filters['search'] !== '') {
             $search = '%'.mb_strtolower($filters['search']).'%';
-            $query->where(function (Builder $query) use ($search): void {
+            $query->where(function (Builder $query) use ($search, $checkout): void {
                 $query->whereRaw('LOWER(name) LIKE ?', [$search])
                     ->orWhereRaw('LOWER(sku) LIKE ?', [$search])
                     ->orWhereRaw('LOWER(size) LIKE ?', [$search])
                     ->orWhereRaw('LOWER(color) LIKE ?', [$search]);
+
+                if (! $checkout) {
+                    $query->orWhereRaw('LOWER(description) LIKE ?', [$search]);
+                }
             });
         }
 
@@ -41,37 +44,6 @@ final class SalesCatalogService
 
         return $query->orderBy($sort, $filters['sort'] === $sort ? $filters['direction'] : 'asc')->orderBy('id')
             ->paginate($filters['per_page'], ['*'], 'page', $filters['page']);
-    }
-
-    /**
-     * Finds recent customer details from completed sales, deduplicated by phone or name.
-     *
-     * @return list<array{id:int,name:string|null,phone:string|null}>
-     */
-    public function customers(string $search): array
-    {
-        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($search)).'%';
-        $phone = WhatsappNumber::normalize($search);
-        $matches = Sale::query()->whereNull('voided_at')
-            ->where(function (Builder $query) use ($pattern, $phone): void {
-                $query->whereRaw("LOWER(customer) LIKE ? ESCAPE '!'", [$pattern]);
-
-                if (ctype_digit($phone)) {
-                    $query->orWhere('phone', 'like', '%'.$phone.'%');
-                }
-            })
-            ->selectRaw('MAX(id)')
-            ->groupByRaw('phone, CASE WHEN phone IS NULL THEN LOWER(customer) END');
-
-        $sales = Sale::query()->whereIn('id', $matches)->orderByDesc('id')->limit(8)
-            ->get(['id', 'customer', 'phone']);
-        $customers = [];
-
-        foreach ($sales as $sale) {
-            $customers[] = ['id' => $sale->id, 'name' => $sale->customer, 'phone' => $sale->phone];
-        }
-
-        return $customers;
     }
 
     /**

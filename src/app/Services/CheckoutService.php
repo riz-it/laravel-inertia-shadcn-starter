@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 final class CheckoutService
 {
     /** Uses the same receipt renderer for all payment methods. */
-    public function __construct(private readonly ReceiptService $receipts) {}
+    public function __construct(private readonly ReceiptService $receipts, private readonly CustomerService $customers) {}
 
     /**
      * Locks the cart, prices it with authoritative amounts, and records the sale once.
@@ -89,6 +89,7 @@ final class CheckoutService
             }
 
             $sale->update($this->receipts->render($sale));
+            $this->customers->remember($customer, $phone);
 
             return $sale;
         }, attempts: 3);

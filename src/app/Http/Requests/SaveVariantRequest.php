@@ -30,12 +30,24 @@ final class SaveVariantRequest extends FormRequest
             'size' => ['required', 'string', 'max:40'],
             'color' => ['nullable', 'string', 'max:60'],
             'price' => ['required', 'integer', 'min:1', 'max:1000000000'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'cost_price' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:1000000000'],
             'photos' => ['sometimes', 'array', 'list', 'max:5'],
             'photos.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'image', 'max:1024'],
             'remove_photos' => ['sometimes', 'array', 'list', 'max:5'],
             'remove_photos.*' => ['required', 'string', 'max:80'],
             'stock_delta' => ['required', 'integer', $variant instanceof ProductVariant ? 'min:-1000000' : 'min:0', 'max:1000000'],
         ];
+    }
+
+    /**
+     * Names inventory fields as they appear in the form.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['sku' => 'kode barang', 'description' => 'deskripsi', 'cost_price' => 'harga modal'];
     }
 
     /**
@@ -65,7 +77,7 @@ final class SaveVariantRequest extends FormRequest
     /**
      * Returns validated catalog fields with their storage types.
      *
-     * @return array{sku:string,name:string,size:string,color:string,price:int}
+     * @return array{sku:string,name:string,size:string,color:string,price:int,description?:string|null,cost_price?:int|null}
      */
     public function details(): array
     {
@@ -75,6 +87,8 @@ final class SaveVariantRequest extends FormRequest
             'size' => (string) $this->string('size'),
             'color' => (string) $this->string('color'),
             'price' => $this->integer('price'),
+            ...($this->has('description') ? ['description' => $this->filled('description') ? (string) $this->string('description') : null] : []),
+            ...($this->has('cost_price') ? ['cost_price' => $this->filled('cost_price') ? $this->integer('cost_price') : null] : []),
         ];
     }
 }
